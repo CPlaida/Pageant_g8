@@ -130,52 +130,13 @@ $secondary_color = $settings['secondary_color'] ?? '#764ba2';
     <title>Judge Management - <?php echo htmlspecialchars($system_name); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <?php include 'includes/admin_styles.php'; ?>
     <style>
-        :root {
-            --primary-color: <?php echo $primary_color; ?>;
-            --secondary-color: <?php echo $secondary_color; ?>;
-        }
-        
-        .sidebar {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        
-        .sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.8);
-            border-radius: 10px;
-            margin: 5px 0;
-            transition: all 0.3s;
-        }
-        
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-        }
-        
-        .main-content {
-            background-color: #f8f9fa;
-            min-height: 100vh;
-        }
-        
-        .card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            border: none;
-            border-radius: 10px;
-        }
-        
-        .table th {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            color: white;
-            border: none;
+        .judge-photo {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 50%;
         }
         
         .status-badge {
@@ -199,33 +160,10 @@ $secondary_color = $settings['secondary_color'] ?? '#764ba2';
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <div class="col-md-3 col-lg-2 sidebar p-3">
-                <div class="text-center mb-4">
-                    <h4><?php echo htmlspecialchars($system_name); ?></h4>
-                    <p class="mb-0">Admin Panel</p>
-                </div>
-                
-                <nav class="nav flex-column">
-                    <a class="nav-link" href="dashboard.php">
-                        <i class="fas fa-tachometer-alt me-2"></i> Dashboard
-                    </a>
-                    <a class="nav-link" href="contestants.php">
-                        <i class="fas fa-users me-2"></i> Contestants
-                    </a>
-                    <a class="nav-link active" href="judges.php">
-                        <i class="fas fa-gavel me-2"></i> Judges
-                    </a>
-                    <a class="nav-link" href="../auth/logout.php">
-                        <i class="fas fa-sign-out-alt me-2"></i> Logout
-                    </a>
-                </nav>
-                
-                <div class="mt-auto pt-4">
-                    <small class="text-light">
-                        Logged in as: <?php echo htmlspecialchars($_SESSION['user_name']); ?>
-                    </small>
-                </div>
-            </div>
+            <?php 
+            $current_page = 'judges';
+            include 'includes/sidebar.php'; 
+            ?>
             
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10 main-content p-4">

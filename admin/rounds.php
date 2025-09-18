@@ -126,6 +126,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($name) || $weight_percentage <= 0 || $max_score <= 0) {
                 $error = 'Invalid criteria data. Please check all fields.';
             } else {
+                // Check if adding this weight would exceed 100%
+                $weight_check_query = "SELECT COALESCE(SUM(weight_percentage), 0) as total_weight FROM criteria WHERE round_id = :round_id";
+                $weight_check_stmt = $db->prepare($weight_check_query);
+                $weight_check_stmt->bindParam(':round_id', $round_id);
+                $weight_check_stmt->execute();
+                $current_weight = $weight_check_stmt->fetchColumn();
+                
+                if (($current_weight + $weight_percentage) > 100) {
+                    $remaining_weight = 100 - $current_weight;
+                    $error = "Cannot add criteria. Total weight would exceed 100%. Current total: {$current_weight}%. Maximum you can add: {$remaining_weight}%.";
+                } else {
                 $query = "INSERT INTO criteria (round_id, name, description, weight_percentage, max_score, criteria_order) VALUES (:round_id, :name, :description, :weight_percentage, :max_score, :criteria_order)";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':round_id', $round_id);
@@ -139,6 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $message = 'Criteria added successfully.';
                 } else {
                     $error = 'Failed to add criteria.';
+                }
                 }
             }
         } elseif (isset($_POST['delete_criteria'])) {
@@ -207,62 +219,11 @@ $secondary_color = $settings['secondary_color'] ?? '#764ba2';
     <title>Rounds & Criteria - <?php echo htmlspecialchars($system_name); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <?php include 'includes/admin_styles.php'; ?>
     <style>
-        :root {
-            --primary-color: <?php echo $primary_color; ?>;
-            --secondary-color: <?php echo $secondary_color; ?>;
-        }
-        
-        .sidebar {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        
-        .sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.8);
-            border-radius: 10px;
-            margin: 5px 0;
-            transition: all 0.3s;
-        }
-        
-        .sidebar .nav-link:hover,
-        .sidebar .nav-link.active {
-            background: rgba(255, 255, 255, 0.2);
-            color: white;
-        }
-        
         .main-content {
             background-color: #f8f9fa;
             min-height: 100vh;
-        }
-        
-        .card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-            margin-bottom: 20px;
-        }
-        
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            border: none;
-            border-radius: 10px;
-        }
-        
-        .round-header {
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            color: white;
-            border-radius: 15px 15px 0 0;
-            padding: 15px 20px;
-        }
-        
-        .criteria-item {
-            border-left: 4px solid var(--primary-color);
-            background: #f8f9fa;
-            padding: 10px;
-            margin: 5px 0;
-            border-radius: 0 10px 10px 0;
         }
         
         .status-badge {
@@ -291,36 +252,10 @@ $secondary_color = $settings['secondary_color'] ?? '#764ba2';
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <div class="col-md-3 col-lg-2 sidebar p-3">
-                <div class="text-center mb-4">
-                    <h4><?php echo htmlspecialchars($system_name); ?></h4>
-                    <p class="mb-0">Admin Panel</p>
-                </div>
-                
-                <nav class="nav flex-column">
-                    <a class="nav-link" href="dashboard.php">
-                        <i class="fas fa-tachometer-alt me-2"></i> Dashboard
-                    </a>
-                    <a class="nav-link" href="contestants.php">
-                        <i class="fas fa-users me-2"></i> Contestants
-                    </a>
-                    <a class="nav-link" href="judges.php">
-                        <i class="fas fa-gavel me-2"></i> Judges
-                    </a>
-                    <a class="nav-link active" href="rounds.php">
-                        <i class="fas fa-trophy me-2"></i> Rounds & Criteria
-                    </a>
-                    <a class="nav-link" href="../auth/logout.php">
-                        <i class="fas fa-sign-out-alt me-2"></i> Logout
-                    </a>
-                </nav>
-                
-                <div class="mt-auto pt-4">
-                    <small class="text-light">
-                        Logged in as: <?php echo htmlspecialchars($_SESSION['user_name']); ?>
-                    </small>
-                </div>
-            </div>
+            <?php 
+            $current_page = 'rounds';
+            include 'includes/sidebar.php'; 
+            ?>
             
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10 main-content p-4">
@@ -384,6 +319,9 @@ $secondary_color = $settings['secondary_color'] ?? '#764ba2';
                                             <button class="btn btn-primary btn-sm" onclick="editRound(<?php echo $round['id']; ?>, '<?php echo htmlspecialchars($round['name']); ?>', '<?php echo htmlspecialchars($round['description']); ?>', '<?php echo $round['status']; ?>')">
                                                 <i class="fas fa-edit"></i>
                                             </button>
+                                            <button class="btn btn-outline-danger btn-sm" onclick="deleteRound(<?php echo $round['id']; ?>, '<?php echo htmlspecialchars($round['name']); ?>')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -417,6 +355,32 @@ $secondary_color = $settings['secondary_color'] ?? '#764ba2';
                                                 </div>
                                             </div>
                                         <?php endforeach; ?>
+                                    </div>
+                                    
+                                    <!-- Add Another Criteria Button -->
+                                    <div class="text-center mt-3">
+                                        <?php 
+                                        // Calculate current total weight for this round
+                                        $total_weight = 0;
+                                        foreach ($round['criteria'] as $criteria) {
+                                            $total_weight += $criteria['weight_percentage'];
+                                        }
+                                        ?>
+                                        <?php if ($total_weight < 100): ?>
+                                            <button class="btn btn-outline-primary btn-sm" onclick="addCriteria(<?php echo $round['id']; ?>, '<?php echo htmlspecialchars($round['name']); ?>')">
+                                                <i class="fas fa-plus me-1"></i> Add Another Criteria
+                                            </button>
+                                            <small class="text-muted d-block mt-1">
+                                                Current weight: <?php echo $total_weight; ?>% | Remaining: <?php echo 100 - $total_weight; ?>%
+                                            </small>
+                                        <?php else: ?>
+                                            <button class="btn btn-outline-secondary btn-sm" disabled>
+                                                <i class="fas fa-check me-1"></i> Weight Complete (100%)
+                                            </button>
+                                            <small class="text-success d-block mt-1">
+                                                All criteria weights total 100%. No more criteria can be added.
+                                            </small>
+                                        <?php endif; ?>
                                     </div>
                                 <?php endif; ?>
                             </div>

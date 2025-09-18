@@ -18,7 +18,7 @@ $score = new Score($db);
 $judge_id = $_SESSION['user_id'];
 
 // Get active rounds
-$rounds_query = "SELECT * FROM rounds WHERE status = 'active' ORDER BY round_number";
+$rounds_query = "SELECT * FROM rounds WHERE status = 'active' ORDER BY round_order";
 $rounds_stmt = $db->prepare($rounds_query);
 $rounds_stmt->execute();
 $rounds = $rounds_stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -30,7 +30,7 @@ $selected_round_id = isset($_GET['round_id']) ? (int)$_GET['round_id'] : ($round
 $contestants = $contestant->getAll('qualified');
 
 // Get scoring criteria for selected round
-$criteria_query = "SELECT * FROM criteria WHERE round_id = :round_id ORDER BY weight DESC";
+$criteria_query = "SELECT * FROM criteria WHERE round_id = :round_id ORDER BY weight_percentage DESC";
 $criteria_stmt = $db->prepare($criteria_query);
 $criteria_stmt->bindParam(':round_id', $selected_round_id);
 $criteria_stmt->execute();
@@ -200,25 +200,58 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
     <div class="container mt-4">
         <!-- Statistics Cards -->
         <div class="row mb-4">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="stats-card text-center">
                     <i class="fas fa-users fa-2x mb-2"></i>
-                    <h4><?php echo $stats['contestants_scored'] ?? 0; ?></h4>
-                    <p class="mb-0">Contestants Scored</p>
+                    <h4><?php echo count($contestants); ?></h4>
+                    <p class="mb-0">Number of Contestants</p>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <i class="fas fa-trophy fa-2x mb-2"></i>
+                    <h4><?php echo count($criteria); ?></h4>
+                    <p class="mb-0">Categories Assigned</p>
+                </div>
+            </div>
+            <div class="col-md-3">
                 <div class="stats-card text-center">
                     <i class="fas fa-star fa-2x mb-2"></i>
                     <h4><?php echo $stats['total_scores'] ?? 0; ?></h4>
-                    <p class="mb-0">Total Scores Given</p>
+                    <p class="mb-0">Scores Submitted</p>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="stats-card text-center">
-                    <i class="fas fa-chart-line fa-2x mb-2"></i>
-                    <h4><?php echo number_format($stats['average_score'] ?? 0, 1); ?></h4>
-                    <p class="mb-0">Average Score</p>
+                    <i class="fas fa-clock fa-2x mb-2"></i>
+                    <?php 
+                    $total_possible = count($contestants) * count($criteria);
+                    $pending_scores = $total_possible - ($stats['total_scores'] ?? 0);
+                    ?>
+                    <h4><?php echo $pending_scores; ?></h4>
+                    <p class="mb-0">Scores Pending</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5 class="card-title"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                        <div class="btn-group" role="group">
+                            <a href="#scoring-section" class="btn btn-primary btn-lg" onclick="scrollToScoring()">
+                                <i class="fas fa-gavel me-2"></i>Start Scoring
+                            </a>
+                            <a href="contestants.php" class="btn btn-info btn-lg">
+                                <i class="fas fa-users me-2"></i>View Contestants
+                            </a>
+                            <a href="submission.php" class="btn btn-success btn-lg">
+                                <i class="fas fa-clipboard-check me-2"></i>Submit Final Score
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -232,7 +265,7 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
                         <option value="">Select a round...</option>
                         <?php foreach ($rounds as $round): ?>
                             <option value="<?php echo $round['id']; ?>" <?php echo $selected_round_id == $round['id'] ? 'selected' : ''; ?>>
-                                Round <?php echo $round['round_number']; ?>: <?php echo htmlspecialchars($round['name']); ?>
+                                Round <?php echo $round['round_order']; ?>: <?php echo htmlspecialchars($round['name']); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -256,7 +289,7 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
                             <?php foreach ($criteria as $crit): ?>
                                 <div class="col">
                                     <strong><?php echo htmlspecialchars($crit['name']); ?></strong>
-                                    <br><small>(Weight: <?php echo $crit['weight']; ?>%)</small>
+                                    <br><small>(Weight: <?php echo $crit['weight_percentage']; ?>%)</small>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -265,14 +298,15 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
             </div>
             
             <!-- Contestants Scoring -->
+            <div id="scoring-section">
             <?php if (!empty($contestants)): ?>
                 <?php foreach ($contestants as $cont): ?>
                     <div class="contestant-card">
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-md-2 text-center">
-                                    <?php if ($cont['photo']): ?>
-                                        <img src="../uploads/profiles/<?php echo htmlspecialchars($cont['photo']); ?>" 
+                                    <?php if ($cont['profile_photo']): ?>
+                                        <img src="../uploads/profiles/<?php echo htmlspecialchars($cont['profile_photo']); ?>" 
                                              alt="Contestant Photo" class="contestant-photo">
                                     <?php else: ?>
                                         <div class="contestant-photo bg-light d-flex align-items-center justify-content-center">
@@ -285,7 +319,7 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
                                 <div class="col-md-3">
                                     <h5><?php echo htmlspecialchars($cont['first_name'] . ' ' . $cont['last_name']); ?></h5>
                                     <p class="text-muted mb-0">Age: <?php echo $cont['age']; ?></p>
-                                    <p class="text-muted mb-0"><?php echo htmlspecialchars($cont['address']); ?></p>
+                                    <p class="text-muted mb-0"><?php echo htmlspecialchars($cont['hometown'] ?? ''); ?></p>
                                 </div>
                                 
                                 <div class="col-md-7">
@@ -295,16 +329,16 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
                                                 <label class="form-label"><strong><?php echo htmlspecialchars($crit['name']); ?></strong></label>
                                                 <input type="number" 
                                                        class="form-control score-input mx-auto" 
-                                                       min="<?php echo $crit['min_score']; ?>" 
-                                                       max="<?php echo $crit['max_score']; ?>" 
+                                                       min="<?php echo $crit['min_score'] ?? 0; ?>" 
+                                                       max="<?php echo $crit['max_score'] ?? 10; ?>" 
                                                        step="0.1"
                                                        value="<?php echo $existing_scores[$cont['id']][$crit['id']]['score'] ?? ''; ?>"
                                                        data-contestant-id="<?php echo $cont['id']; ?>"
                                                        data-criteria-id="<?php echo $crit['id']; ?>"
                                                        data-round-id="<?php echo $selected_round_id; ?>"
                                                        onchange="autoSaveScore(this)"
-                                                       placeholder="0-<?php echo $crit['max_score']; ?>">
-                                                <small class="text-muted"><?php echo $crit['min_score']; ?>-<?php echo $crit['max_score']; ?></small>
+                                                       placeholder="0-<?php echo $crit['max_score'] ?? 10; ?>">
+                                                <small class="text-muted"><?php echo $crit['min_score'] ?? 0; ?>-<?php echo $crit['max_score'] ?? 10; ?></small>
                                             </div>
                                         <?php endforeach; ?>
                                     </div>
@@ -333,6 +367,7 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
                         </div>
                     </div>
                 <?php endforeach; ?>
+            </div>
             <?php else: ?>
                 <div class="text-center py-5">
                     <i class="fas fa-users fa-3x text-muted mb-3"></i>
@@ -340,6 +375,7 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
                     <p class="text-muted">Please contact the administrator to add contestants.</p>
                 </div>
             <?php endif; ?>
+            </div>
         <?php else: ?>
             <div class="text-center py-5">
                 <i class="fas fa-trophy fa-3x text-muted mb-3"></i>
@@ -440,6 +476,12 @@ $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
             setTimeout(() => {
                 indicator.style.display = 'none';
             }, 3000);
+        }
+        
+        function scrollToScoring() {
+            document.getElementById('scoring-section').scrollIntoView({ 
+                behavior: 'smooth' 
+            });
         }
     </script>
 </body>

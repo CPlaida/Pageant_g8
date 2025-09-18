@@ -20,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = new User($db);
             
             // Create user account first
-            $user->username = sanitize_input($_POST['username']);
+            $user->username = strtolower(str_replace(' ', '', $_POST['first_name'] . $_POST['last_name'])) . rand(100, 999);
             $user->email = sanitize_input($_POST['email']);
-            $user->password_hash = $_POST['password']; // Will be hashed in register()
+            $user->password_hash = 'contestant123'; // Default password
             $user->role = 'contestant';
             $user->first_name = sanitize_input($_POST['first_name']);
             $user->last_name = sanitize_input($_POST['last_name']);
@@ -101,21 +101,8 @@ $csrf_token = generate_csrf_token();
     <title>Contestant Management - <?php echo htmlspecialchars($system_name); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <?php include 'includes/admin_styles.php'; ?>
     <style>
-        .sidebar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            color: white;
-        }
-        .sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.8);
-            transition: all 0.3s;
-        }
-        .sidebar .nav-link:hover, .sidebar .nav-link.active {
-            color: white;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-        }
         .contestant-photo {
             width: 60px;
             height: 60px;
@@ -125,39 +112,22 @@ $csrf_token = generate_csrf_token();
         .status-badge {
             font-size: 0.75rem;
         }
+        .stat-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s;
+        }
     </style>
 </head>
 <body>
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <div class="col-md-3 col-lg-2 px-0">
-                <div class="sidebar p-3">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-crown fa-2x mb-2"></i>
-                        <h4>Admin Panel</h4>
-                        <small>Welcome, <?php echo htmlspecialchars($_SESSION['user_name']); ?></small>
-                    </div>
-                    
-                    <nav class="nav flex-column">
-                        <a class="nav-link" href="dashboard.php">
-                            <i class="fas fa-tachometer-alt me-2"></i> Dashboard
-                        </a>
-                        <a class="nav-link active" href="contestants.php">
-                            <i class="fas fa-users me-2"></i> Contestants
-                        </a>
-                        <a class="nav-link" href="judges.php">
-                            <i class="fas fa-gavel me-2"></i> Judges
-                        </a>
-                        <a class="nav-link" href="rounds.php">
-                            <i class="fas fa-trophy me-2"></i> Rounds & Criteria
-                        </a>
-                        <a class="nav-link" href="../auth/logout.php">
-                            <i class="fas fa-sign-out-alt me-2"></i> Logout
-                        </a>
-                    </nav>
-                </div>
-            </div>
+            <?php 
+            $current_page = 'contestants';
+            include 'includes/sidebar.php'; 
+            ?>
             
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10">
@@ -273,6 +243,85 @@ $csrf_token = generate_csrf_token();
         </div>
     </div>
 
+    <!-- View Contestant Details Modal -->
+    <div class="modal fade" id="viewContestantModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user me-2"></i>Contestant Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center">
+                            <img id="contestantPhoto" src="" alt="Contestant Photo" class="img-fluid rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                            <h5 id="contestantName"></h5>
+                            <span id="contestantStatus" class="badge"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Contestant Number:</label>
+                                    <p id="contestantNumber" class="mb-0"></p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Age:</label>
+                                    <p id="contestantAge" class="mb-0"></p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Email:</label>
+                                    <p id="contestantEmail" class="mb-0"></p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Phone:</label>
+                                    <p id="contestantPhone" class="mb-0"></p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Height:</label>
+                                    <p id="contestantHeight" class="mb-0"></p>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Weight:</label>
+                                    <p id="contestantWeight" class="mb-0"></p>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-bold">Hometown:</label>
+                                    <p id="contestantHometown" class="mb-0"></p>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-bold">Education:</label>
+                                    <p id="contestantEducation" class="mb-0"></p>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-bold">Occupation:</label>
+                                    <p id="contestantOccupation" class="mb-0"></p>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-bold">Talents:</label>
+                                    <p id="contestantTalents" class="mb-0"></p>
+                                </div>
+                                <div class="col-12 mb-3">
+                                    <label class="form-label fw-bold">Bio:</label>
+                                    <p id="contestantBio" class="mb-0"></p>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-bold">Registration Date:</label>
+                                    <p id="contestantCreated" class="mb-0"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="editContestant()">
+                        <i class="fas fa-edit me-2"></i>Edit Contestant
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Add Contestant Modal -->
     <div class="modal fade" id="addContestantModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
@@ -298,19 +347,8 @@ $csrf_token = generate_csrf_token();
                         
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label for="username" class="form-label">Username *</label>
-                                <input type="text" class="form-control" id="username" name="username" required>
-                            </div>
-                            <div class="col-md-6 mb-3">
                                 <label for="email" class="form-label">Email *</label>
                                 <input type="email" class="form-control" id="email" name="email" required>
-                            </div>
-                        </div>
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="password" class="form-label">Password *</label>
-                                <input type="password" class="form-control" id="password" name="password" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label for="phone" class="form-label">Phone</label>
@@ -395,8 +433,67 @@ $csrf_token = generate_csrf_token();
         }
         
         function viewContestant(contestantId) {
-            // Implement view contestant details
-            alert('View contestant details feature - to be implemented');
+            // Fetch contestant details via AJAX
+            fetch(`api/get_contestant_details.php?id=${contestantId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const contestant = data.contestant;
+                        
+                        // Populate modal with contestant data
+                        document.getElementById('contestantPhoto').src = contestant.profile_photo ? 
+                            `../uploads/profiles/${contestant.profile_photo}` : 
+                            '../uploads/profiles/default-avatar.png';
+                        document.getElementById('contestantName').textContent = 
+                            `${contestant.first_name} ${contestant.last_name}`;
+                        document.getElementById('contestantNumber').textContent = 
+                            contestant.contestant_number || 'Not assigned';
+                        document.getElementById('contestantAge').textContent = 
+                            contestant.age ? `${contestant.age} years` : 'Not specified';
+                        document.getElementById('contestantEmail').textContent = 
+                            contestant.email || 'Not provided';
+                        document.getElementById('contestantPhone').textContent = 
+                            contestant.phone || 'Not provided';
+                        document.getElementById('contestantHeight').textContent = 
+                            contestant.height || 'Not specified';
+                        document.getElementById('contestantWeight').textContent = 
+                            contestant.weight || 'Not specified';
+                        document.getElementById('contestantHometown').textContent = 
+                            contestant.hometown || 'Not specified';
+                        document.getElementById('contestantEducation').textContent = 
+                            contestant.education || 'Not specified';
+                        document.getElementById('contestantOccupation').textContent = 
+                            contestant.occupation || 'Not specified';
+                        document.getElementById('contestantTalents').textContent = 
+                            contestant.talents || 'Not specified';
+                        document.getElementById('contestantBio').textContent = 
+                            contestant.bio || 'No bio available';
+                        document.getElementById('contestantCreated').textContent = 
+                            new Date(contestant.created_at).toLocaleDateString();
+                        
+                        // Set status badge
+                        const statusBadge = document.getElementById('contestantStatus');
+                        statusBadge.textContent = contestant.status.charAt(0).toUpperCase() + contestant.status.slice(1);
+                        statusBadge.className = 'badge ' + 
+                            (contestant.status === 'qualified' ? 'bg-success' : 
+                             contestant.status === 'registered' ? 'bg-warning' : 'bg-danger');
+                        
+                        // Show modal
+                        new bootstrap.Modal(document.getElementById('viewContestantModal')).show();
+                    } else {
+                        alert('Error loading contestant details: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error loading contestant details');
+                });
+        }
+        
+        function editContestant() {
+            // Close view modal and open edit modal (to be implemented)
+            bootstrap.Modal.getInstance(document.getElementById('viewContestantModal')).hide();
+            alert('Edit contestant feature - to be implemented');
         }
     </script>
 </body>

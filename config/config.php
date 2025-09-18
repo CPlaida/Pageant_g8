@@ -1,22 +1,22 @@
 <?php
-// Session configuration - only set if session not already started
+// ----------------- Session configuration -----------------
 if (session_status() === PHP_SESSION_NONE) {
+    // Set session settings BEFORE starting session
     ini_set('session.cookie_httponly', 1);
     ini_set('session.cookie_secure', 0); // Set to 1 for HTTPS
     ini_set('session.use_strict_mode', 1);
+    ini_set('session.use_only_cookies', 1);
+
     session_start();
 }
 
-// Security settings
-ini_set('session.use_only_cookies', 1);
-
-// Application constants
+// ----------------- Application constants -----------------
 define('BASE_URL', 'http://localhost/PAGENT_G8/');
 define('UPLOAD_PATH', __DIR__ . '/../uploads/');
 define('MAX_FILE_SIZE', 5242880); // 5MB
 define('ALLOWED_FILE_TYPES', ['jpg', 'jpeg', 'png', 'pdf', 'doc', 'docx']);
 
-// Create upload directories if they don't exist
+// ----------------- Create upload directories -----------------
 $upload_dirs = [
     UPLOAD_PATH . 'profiles/',
     UPLOAD_PATH . 'documents/',
@@ -29,14 +29,14 @@ foreach ($upload_dirs as $dir) {
     }
 }
 
-// Error reporting
+// ----------------- Error reporting -----------------
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-// Include database connection
+// ----------------- Include database connection -----------------
 require_once __DIR__ . '/database.php';
 
-// Helper functions
+// ----------------- Helper functions -----------------
 function sanitize_input($data) {
     $data = trim($data);
     $data = stripslashes($data);

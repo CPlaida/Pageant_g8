@@ -58,6 +58,25 @@ class Score {
         return $stmt->execute();
     }
     
+    public function getScore($judge_id, $contestant_id, $criteria_id, $round_id) {
+        $query = "SELECT * FROM " . $this->table_name . " 
+                  WHERE judge_id = :judge_id AND contestant_id = :contestant_id 
+                  AND criteria_id = :criteria_id AND round_id = :round_id";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(":judge_id", $judge_id);
+        $stmt->bindParam(":contestant_id", $contestant_id);
+        $stmt->bindParam(":criteria_id", $criteria_id);
+        $stmt->bindParam(":round_id", $round_id);
+        $stmt->execute();
+        
+        if ($stmt->rowCount() > 0) {
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+        
+        return null;
+    }
+    
     public function saveScore($judge_id, $contestant_id, $round_id, $criteria_id, $score, $comments = null) {
         // Check if score already exists
         $check_query = "SELECT id FROM " . $this->table_name . " 

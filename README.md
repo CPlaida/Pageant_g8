@@ -1,36 +1,27 @@
 # Pageant Management System
 
-A comprehensive web-based pageant management system built with PHP and MySQL, featuring role-based access control, real-time scoring, and public voting capabilities.
+A comprehensive web-based pageant management system built with PHP and MySQL, featuring role-based access control, real-time scoring, and comprehensive judging workflows.
 
 ## Features
 
 ### 🔧 Admin Features
-- **Dashboard**: Quick overview of contestants, judges, rounds, and scoring progress
-- **CRUD Operations**: Complete management of contestants, judges, and criteria
-- **Bulk Upload**: Excel/CSV import for contestant data
-- **Role Management**: Assign different roles (Admin, Judge, Staff, Contestant)
-- **Announcement Board**: Post updates with automatic notifications
-- **Live Scoring**: Real-time monitoring of judge scoring progress
-- **Reports**: Comprehensive reporting and analytics
+- **Dashboard**: Real-time overview with statistics cards showing contestants, judges, rounds, and scoring progress
+- **Contestant Management**: Complete CRUD operations for contestant profiles, photos, and status management
+- **Judge Management**: Add, edit, delete judges with password reset capabilities
+- **Rounds & Criteria Management**: Create judging rounds with weighted scoring criteria and flexible point systems
+- **Results & Rankings**: Real-time leaderboard with export functionality and round finalization
+- **System Settings**: Customizable colors, system name, and configuration options
 
 ### ⚖️ Judge Features
-- **Secure Login**: Role-based authentication system
-- **Scoring Interface**: Intuitive scoring with auto-save functionality
-- **Ranking View**: Preview rankings before finalizing scores
-- **Comment System**: Optional feedback for contestants
-- **Progress Tracking**: Monitor scoring completion status
+- **Secure Dashboard**: Role-based authentication with personalized statistics
+- **Contestant Viewing**: Detailed contestant profiles with search, filter, and modal view capabilities
+- **Scoring Interface**: Intuitive scoring with auto-save functionality and criteria-based inputs
+- **Submission Module**: Review and finalize scores with validation and locking mechanisms
+- **Progress Tracking**: Monitor scoring completion status across all rounds
 
 ### 👑 Contestant Features
-- **Profile Management**: Complete profile with photo upload
-- **Document Upload**: ID, waiver, and requirement submissions
-- **Profile Preview**: See how profile appears to public
-- **Message System**: Contact form for admin communication
-- **Announcements**: View important updates
-
-### 🌐 Public/Audience Features
-- **Public Leaderboard**: Live rankings display (optional)
-- **People's Choice Voting**: Public voting system with IP-based restrictions
-- **Responsive Design**: Mobile-friendly interface
+- **Profile Registration**: Complete profile setup with photo upload capabilities
+- **Status Tracking**: View application status and approval workflow
 
 ## Technical Stack
 
@@ -73,11 +64,24 @@ A comprehensive web-based pageant management system built with PHP and MySQL, fe
 
 ## Default Login Credentials
 
+### Admin Account
 - **Username**: `admin`
-- **Password**: `password` (default Laravel hash for "password")
+- **Password**: `admin123`
 - **Email**: `admin@pageant.com`
+- **Role**: Administrator
 
-**⚠️ Important**: Change the default password immediately after first login!
+### Judge Account (Sample)
+- **Username**: `judge1`
+- **Password**: `judge123`
+- **Email**: `judge1@pageant.com`
+- **Role**: Judge
+
+**⚠️ Important**: Change default passwords immediately after first login!
+
+### Setup Scripts
+Run these files to create/reset accounts:
+- `create_admin.php` - Creates or updates admin account
+- `create_judge.php` - Creates sample judge account
 
 ## Directory Structure
 

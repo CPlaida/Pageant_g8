@@ -202,33 +202,10 @@ $csrf_token = generate_csrf_token();
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <div class="col-md-3 col-lg-2 px-0">
-                <div class="sidebar p-3">
-                    <div class="text-center mb-4">
-                        <i class="fas fa-crown fa-2x mb-2"></i>
-                        <h4>Admin Panel</h4>
-                        <small>Welcome, <?php echo htmlspecialchars($_SESSION['user_name']); ?></small>
-                    </div>
-                    
-                    <nav class="nav flex-column">
-                        <a class="nav-link active" href="dashboard.php">
-                            <i class="fas fa-tachometer-alt me-2"></i> Dashboard
-                        </a>
-                        <a class="nav-link" href="contestants.php">
-                            <i class="fas fa-users me-2"></i> Contestants
-                        </a>
-                        <a class="nav-link" href="judges.php">
-                            <i class="fas fa-gavel me-2"></i> Judges
-                        </a>
-                        <a class="nav-link" href="rounds.php">
-                            <i class="fas fa-trophy me-2"></i> Rounds & Criteria
-                        </a>
-                        <a class="nav-link" href="../auth/logout.php">
-                            <i class="fas fa-sign-out-alt me-2"></i> Logout
-                        </a>
-                    </nav>
-                </div>
-            </div>
+            <?php 
+            $current_page = 'dashboard';
+            include 'includes/sidebar.php'; 
+            ?>
             
             <!-- Main Content -->
             <div class="col-md-9 col-lg-10">
@@ -238,9 +215,11 @@ $csrf_token = generate_csrf_token();
                             <h2><i class="fas fa-tachometer-alt me-2"></i> Dashboard</h2>
                             <p class="text-muted mb-0">Welcome, <?php echo htmlspecialchars($_SESSION['user_name']); ?></p>
                         </div>
-                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#systemSettingsModal">
-                            <i class="fas fa-cog me-2"></i> System Settings
-                        </button>
+                        <div class="btn-group">
+                            <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#systemSettingsModal">
+                                <i class="fas fa-cog me-2"></i> Settings
+                            </button>
+                        </div>
                     </div>
                     
                     <?php if ($success_message): ?>
@@ -328,7 +307,7 @@ $csrf_token = generate_csrf_token();
                                     <?php if ($active_round): ?>
                                         <h5><?php echo htmlspecialchars($active_round['name']); ?></h5>
                                         <p class="text-muted mb-2"><?php echo htmlspecialchars($active_round['description']); ?></p>
-                                        <span class="badge bg-success">Round <?php echo $active_round['round_number']; ?> - Active</span>
+                                        <span class="badge bg-success">Round <?php echo $active_round['round_order'] ?? 'N/A'; ?> - Active</span>
                                     <?php else: ?>
                                         <p class="text-muted">No active round currently. Create and activate a round to begin scoring.</p>
                                         <span class="badge bg-warning">No Active Round</span>
@@ -377,8 +356,8 @@ $csrf_token = generate_csrf_token();
                             <div class="card">
                                 <div class="card-header d-flex justify-content-between align-items-center">
                                     <h5 class="mb-0">Current Leaderboard</h5>
-                                    <a href="reports.php" class="btn btn-outline-primary btn-sm">
-                                        <i class="fas fa-chart-line me-1"></i> View Full Report
+                                    <a href="results.php" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-chart-line me-1"></i> View Full Results
                                     </a>
                                 </div>
                                 <div class="card-body">
@@ -530,10 +509,39 @@ $csrf_token = generate_csrf_token();
             btn.style.background = accent;
         }
         
-        // Auto-refresh dashboard every 30 seconds
-        setInterval(function() {
-            location.reload();
-        }, 30000);
+        // Auto-refresh dashboard every 30 seconds (disabled for better UX)
+        // setInterval(function() {
+        //     location.reload();
+        // }, 30000);
+        
+        // Add Contestant Modal Function
+        function showAddContestantModal() {
+            window.location.href = 'contestants.php';
+        }
+        
+        // Add Judge Modal Function
+        function showAddJudgeModal() {
+            window.location.href = 'judges.php';
+        }
+        
+        // Real-time statistics update
+        function updateDashboardStats() {
+            fetch('api/dashboard_stats.php')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Update statistics cards
+                        document.querySelector('.stat-card:nth-child(1) h3').textContent = data.total_contestants;
+                        document.querySelector('.stat-card:nth-child(2) h3').textContent = data.total_judges;
+                        document.querySelector('.stat-card:nth-child(3) h3').textContent = data.total_rounds;
+                        document.querySelector('.stat-card:nth-child(4) h3').textContent = data.scores_submitted;
+                    }
+                })
+                .catch(error => console.log('Stats update failed:', error));
+        }
+        
+        // Update stats every 60 seconds
+        setInterval(updateDashboardStats, 60000);
     </script>
 </body>
 </html>
